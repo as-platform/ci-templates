@@ -185,6 +185,7 @@ jobs:
 - `values.yaml` в `platform/apps/<app>/` должен содержать блок `image:` со строкой `tag:`. Другие `tag:` вне этого блока не затрагиваются.
 - Для Python версия по умолчанию 3.11 совпадает с `golden/runtime:python`.
 - Образы для `Dockerfile` сервисов берутся из `golden-images` (`golden/go-builder`, `golden/runtime:go` и т.д.).
+- `image-build.yml` берёт базу Trivy из `<registry>/mirror/aquasecurity/trivy-db:2` (on-demand зеркало ghcr.io в Zot, `k3s/infra/zot`). Если зеркало недоступно, база скачивается из репозиториев Trivy по умолчанию.
 
 ## Ограничения
 

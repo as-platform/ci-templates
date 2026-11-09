@@ -185,6 +185,7 @@ It is more convenient to set these values once at the organization level.
 - `values.yaml` in `platform/apps/<app>/` must contain an `image:` block with a `tag:` line. Other `tag:` entries outside this block are left untouched.
 - For Python the default version 3.11 matches `golden/runtime:python`.
 - Images for service `Dockerfile`s come from `golden-images` (`golden/go-builder`, `golden/runtime:go`, etc.).
+- `image-build.yml` takes the Trivy database from `<registry>/mirror/aquasecurity/trivy-db:2` (an on-demand ghcr.io mirror in Zot, `k3s/infra/zot`). If the mirror is unavailable, the database is downloaded from Trivy's default repositories.
 
 ## Limitations
 
