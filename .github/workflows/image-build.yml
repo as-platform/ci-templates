@@ -164,7 +164,9 @@ jobs:
         run: |
           code=0
           if [ "$FAIL" = true ]; then code=1; fi
-          trivy image --input "$ARCHIVE" --severity HIGH,CRITICAL --ignore-unfixed --exit-code "$code"
+          trivy image --download-db-only --timeout 2m --db-repository "${REGISTRY}/mirror/aquasecurity/trivy-db:2" \
+            || trivy image --download-db-only
+          trivy image --skip-db-update --input "$ARCHIVE" --severity HIGH,CRITICAL --ignore-unfixed --exit-code "$code"
 
       - name: SBOM
         run: syft scan "docker-archive:${ARCHIVE}" -o "spdx-json=${SBOM}"
