@@ -9,7 +9,7 @@ on:
       python-version:
         description: Keep in sync with the golden runtime-python image
         type: string
-        default: "3.11"
+        default: "3.13"
       type-check:
         description: Run mypy
         type: boolean
