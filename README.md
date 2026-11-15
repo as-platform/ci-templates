@@ -79,6 +79,14 @@ jobs:
 
 If a file outside the service paths changes (a shared config), all services run. Changes to `*.md` files only are ignored. Monorepo images are built by calling `image-build.yml` with each service's `context` and `name`.
 
+The workflow outputs `selected`, the JSON array of the services that changed. Gate the image and deploy jobs of a service on it:
+
+```yaml
+  image-api:
+    needs: [ci, security]
+    if: contains(fromJSON(needs.ci.outputs.selected).*.name, 'api')
+```
+
 ## Selective image builds
 
 A repository that builds several images (for example `golden-images`) should not rebuild all of them when one changed. `actions/select-images` narrows the build matrix to the images that need a rebuild. `image-build.yml` still builds exactly one image: selection happens before the matrix, in the caller.

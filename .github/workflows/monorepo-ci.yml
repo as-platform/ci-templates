@@ -11,6 +11,10 @@ on:
         description: JSON array of runs-on labels
         type: string
         default: '["self-hosted","homelab"]'
+    outputs:
+      selected:
+        description: JSON array of the services that changed, in the shape of the services input
+        value: ${{ jobs.detect.outputs.selected }}
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ jobs:
   detect:
     runs-on: ${{ fromJSON(inputs.runner) }}
     outputs:
+      selected: ${{ steps.select.outputs.selected }}
       go: ${{ steps.select.outputs.go }}
       node: ${{ steps.select.outputs.node }}
       python: ${{ steps.select.outputs.python }}
@@ -57,6 +62,9 @@ jobs:
                 end
             ' <<< "$SERVICES")
           fi
+
+          selected=$(jq -c . <<< "$selected")
+          echo "selected=${selected}" >> "$GITHUB_OUTPUT"
 
           for lang in go node python; do
             echo "${lang}=$(jq -c --arg l "$lang" 'map(select(.language == $l))' <<< "$selected")" >> "$GITHUB_OUTPUT"
