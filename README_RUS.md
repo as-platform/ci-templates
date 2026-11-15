@@ -2,12 +2,11 @@
 
 🇬🇧 [English version](README.md)
 
-Reusable workflows и composite actions для CI/CD сервисов. Сервис из шаблона Backstage подключает их тонкими вызывающими workflow.
+Reusable workflows и composite actions для CI/CD сервисов домашней платформы [as-platform](https://github.com/as-platform). Сервис из шаблона Backstage подключает их тонкими вызывающими workflow.
 
 Все workflow выполняются на эфемерном раннере `["self-hosted","homelab"]` (параметр `runner`). Каждый job поднимает отдельный под через KEDA, поэтому внутри workflow один job с последовательными шагами, без параллельных jobs.
 
 ## Workflow
-
 
 | Файл              | Что делает                                                              |
 | ----------------- | ----------------------------------------------------------------------- |
@@ -19,9 +18,7 @@ Reusable workflows и composite actions для CI/CD сервисов. Серв�
 | `image-build.yml` | buildah build, Trivy, SBOM, push в Zot, cosign sign и attest            |
 | `deploy-bump.yml` | меняет `image.tag` в `apps/<app>/values.yaml` репозитория platform      |
 
-
 ## Actions
-
 
 | Каталог                  | Назначение                                     |
 | ------------------------ | ---------------------------------------------- |
@@ -29,7 +26,6 @@ Reusable workflows и composite actions для CI/CD сервисов. Серв�
 | `actions/cosign-sign`    | подпись образа по дайджесту и attestation SBOM |
 | `actions/bump-image-tag` | правка тега в platform: прямой коммит или PR   |
 | `actions/select-images`  | выбор образов из JSON-списка для сборки        |
-
 
 ## Пример: сервис на Go
 
@@ -100,14 +96,14 @@ Workflow отдаёт выход `selected`: JSON-массив изменивш�
 
 ### Что выбирается
 
-| Событие                                | Выбранные образы                                                      |
-| -------------------------------------- | --------------------------------------------------------------------- |
+| Событие                                | Выбранные образы                                                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `workflow_dispatch` со списком         | перечисленные: `name` (все варианты), `name:variant` (один), через запятую; неизвестное имя валит шаг и печатает допустимые имена |
-| `workflow_dispatch` с `all` или пустой | все                                                                   |
-| `schedule`                             | все (недельный запуск подтягивает патчи базовых образов)              |
-| `pull_request`                         | diff от merge-base с целевой веткой до head PR                        |
-| `push` в `main`                        | diff от head последнего успешного рана `build.yml` на `main`          |
-| остальное или нет пригодной базы       | все                                                                   |
+| `workflow_dispatch` с `all` или пустой | все                                                                                                                               |
+| `schedule`                             | все (недельный запуск подтягивает патчи базовых образов)                                                                          |
+| `pull_request`                         | diff от merge-base с целевой веткой до head PR                                                                                    |
+| `push` в `main`                        | diff от head последнего успешного рана `build.yml` на `main`                                                                      |
+| остальное или нет пригодной базы       | все                                                                                                                               |
 
 Правила diff:
 
@@ -166,15 +162,14 @@ jobs:
 
 В `golden-images` схема такая:
 
-| Образ                                                        | Теги                                         |
-| ------------------------------------------------------------ | -------------------------------------------- |
-| `go-builder`, `node-builder`, `python-base`, `github-runner` | `YYYYMMDD-<sha7>` (основной), `stable`       |
+| Образ                                                        | Теги                                                |
+| ------------------------------------------------------------ | --------------------------------------------------- |
+| `go-builder`, `node-builder`, `python-base`, `github-runner` | `YYYYMMDD-<sha7>` (основной), `stable`              |
 | `runtime`                                                    | `<variant>-YYYYMMDD-<sha7>` (основной), `<variant>` |
 
 Пример: push, меняющий только `images/go-builder/`, пересобирает `go-builder` и даёт ему `20261105-abc1234` и `stable`. У `node-builder` остаётся прежний `stable`, а тега `20261105-abc1234` для него не существует. Pull request идёт с `push: false`: образы собираются, сканируются и проходят smoke, но теги не пишутся.
 
 ## Что нужно настроить
-
 
 | Тип        | Имя                                     | Где используется                                       |
 | ---------- | --------------------------------------- | ------------------------------------------------------ |
@@ -183,13 +178,11 @@ jobs:
 | секрет     | `COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD` | `image-build`                                          |
 | секрет     | `PLATFORM_TOKEN`                        | `deploy-bump`: доступ на запись в репозиторий platform |
 
-
 Эти значения удобнее задать один раз на уровне организации.
 
 ## Контракт с остальными репозиториями
 
 - Репозиторий должен быть публичным, либо в его настройках Actions нужно разрешить доступ из организации. Иначе сервисы не смогут вызывать workflow.
-
 - `values.yaml` в `platform/apps/<app>/` должен содержать блок `image:` со строкой `tag:`. Другие `tag:` вне этого блока не затрагиваются.
 - Для Python версия по умолчанию 3.13 совпадает с `golden/runtime:python`.
 - Образы для `Dockerfile` сервисов берутся из `golden-images` (`golden/go-builder`, `golden/runtime:go` и т.д.).
@@ -201,3 +194,12 @@ jobs:
 - `golangci-lint` по умолчанию `latest`; для воспроизводимости зафиксируй `golangci-lint-version`.
 - Версии actions заданы тегами; Renovate закрепит их по дайджестам.
 
+## Связанные репозитории
+
+- [`backstage-templates`](https://github.com/as-platform/backstage-templates) — шаблоны, чьи созданные репозитории вызывают эти workflow
+- [`golden-images`](https://github.com/as-platform/golden-images) — базовые образы и первый вызывающий выборочной сборки образов
+- [`k3s`](https://github.com/as-platform/k3s) — GitOps-репозиторий, куда `deploy-bump` пишет теги образов
+
+## Лицензия
+
+MIT — см. [`LICENSE`](LICENSE).

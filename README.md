@@ -2,34 +2,30 @@
 
 🇷🇺 [Русская версия](README_RUS.md)
 
-Reusable workflows and composite actions for service CI/CD. A service created from a Backstage template connects to them through thin caller workflows.
+Reusable workflows and composite actions for service CI/CD of the [as-platform](https://github.com/as-platform) homelab platform. A service created from a Backstage template connects to them through thin caller workflows.
 
 All workflows run on an ephemeral runner `["self-hosted","homelab"]` (the `runner` parameter). Each job spins up a separate pod through KEDA, so every workflow has a single job with sequential steps and no parallel jobs.
 
 ## Workflows
 
-
-| File              | What it does                                                            |
-| ----------------- | ----------------------------------------------------------------------- |
-| `go-ci.yml`       | golangci-lint, `go test` with coverage, `go build`                      |
-| `python-ci.yml`   | uv sync, ruff, (mypy), pytest                                           |
-| `node-ci.yml`     | pnpm/yarn/npm, `lint`, `typecheck`, `test`, `build` scripts (if present) |
-| `monorepo-ci.yml` | picks changed services by path and calls the CI for the right language  |
-| `security.yml`    | gitleaks, trivy fs (vuln, secret, misconfig), hadolint, semgrep         |
-| `image-build.yml` | buildah build, Trivy, SBOM, push to Zot, cosign sign and attest         |
+| File              | What it does                                                               |
+| ----------------- | -------------------------------------------------------------------------- |
+| `go-ci.yml`       | golangci-lint, `go test` with coverage, `go build`                         |
+| `python-ci.yml`   | uv sync, ruff, (mypy), pytest                                              |
+| `node-ci.yml`     | pnpm/yarn/npm, `lint`, `typecheck`, `test`, `build` scripts (if present)   |
+| `monorepo-ci.yml` | picks changed services by path and calls the CI for the right language     |
+| `security.yml`    | gitleaks, trivy fs (vuln, secret, misconfig), hadolint, semgrep            |
+| `image-build.yml` | buildah build, Trivy, SBOM, push to Zot, cosign sign and attest            |
 | `deploy-bump.yml` | changes `image.tag` in `apps/<app>/values.yaml` of the platform repository |
-
 
 ## Actions
 
-
-| Directory                | Purpose                                            |
-| ------------------------ | -------------------------------------------------- |
-| `actions/zot-login`      | `buildah login` to Zot                             |
-| `actions/cosign-sign`    | signs the image by digest and attests the SBOM     |
-| `actions/bump-image-tag` | edits the tag in platform: direct commit or PR     |
-| `actions/select-images`  | picks which images from a JSON list to build       |
-
+| Directory                | Purpose                                        |
+| ------------------------ | ---------------------------------------------- |
+| `actions/zot-login`      | `buildah login` to Zot                         |
+| `actions/cosign-sign`    | signs the image by digest and attests the SBOM |
+| `actions/bump-image-tag` | edits the tag in platform: direct commit or PR |
+| `actions/select-images`  | picks which images from a JSON list to build   |
 
 ## Example: a Go service
 
@@ -100,14 +96,14 @@ A repository that builds several images (for example `golden-images`) should not
 
 ### What gets selected
 
-| Event                                  | Selected images                                                       |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| `workflow_dispatch` with a list        | the listed ones: `name` (all variants), `name:variant` (one), comma-separated; an unknown name fails the step and prints the valid names |
-| `workflow_dispatch` with `all` or empty | all                                                                   |
-| `schedule`                             | all (the weekly run picks up base image patches)                      |
-| `pull_request`                         | diff from the merge-base with the target branch to the PR head        |
-| `push` to `main`                       | diff from the head of the last successful `build.yml` run on `main`   |
-| anything else, or no usable base       | all                                                                   |
+| Event                                   | Selected images                                                                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `workflow_dispatch` with a list         | the listed ones: `name` (all variants), `name:variant` (one), comma-separated; an unknown name fails the step and prints the valid names |
+| `workflow_dispatch` with `all` or empty | all                                                                                                                                      |
+| `schedule`                              | all (the weekly run picks up base image patches)                                                                                         |
+| `pull_request`                          | diff from the merge-base with the target branch to the PR head                                                                           |
+| `push` to `main`                        | diff from the head of the last successful `build.yml` run on `main`                                                                      |
+| anything else, or no usable base        | all                                                                                                                                      |
 
 Diff rules:
 
@@ -166,30 +162,27 @@ Tags are not part of the action: the caller passes them to `image-build.yml`. On
 
 In `golden-images` the scheme is:
 
-| Image                                                  | Tags                                         |
-| ------------------------------------------------------ | -------------------------------------------- |
-| `go-builder`, `node-builder`, `python-base`, `github-runner` | `YYYYMMDD-<sha7>` (primary), `stable`        |
-| `runtime`                                              | `<variant>-YYYYMMDD-<sha7>` (primary), `<variant>` |
+| Image                                                        | Tags                                               |
+| ------------------------------------------------------------ | -------------------------------------------------- |
+| `go-builder`, `node-builder`, `python-base`, `github-runner` | `YYYYMMDD-<sha7>` (primary), `stable`              |
+| `runtime`                                                    | `<variant>-YYYYMMDD-<sha7>` (primary), `<variant>` |
 
 Example: a push that changes only `images/go-builder/` rebuilds `go-builder` and gives it `20261105-abc1234` and `stable`. `node-builder` keeps its previous `stable`, and the tag `20261105-abc1234` does not exist for it. Pull requests run with `push: false`: images are built, scanned and smoke-tested, but no tags are written.
 
 ## What to configure
 
-
-| Type     | Name                                    | Where it is used                                          |
-| -------- | --------------------------------------- | --------------------------------------------------------- |
-| variable | `ZOT_REGISTRY`                          | `image-build`                                             |
-| secret   | `ZOT_USER`, `ZOT_PASSWORD`              | `image-build`                                             |
-| secret   | `COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD` | `image-build`                                             |
-| secret   | `PLATFORM_TOKEN`                        | `deploy-bump`: write access to the platform repository    |
-
+| Type     | Name                                    | Where it is used                                       |
+| -------- | --------------------------------------- | ------------------------------------------------------ |
+| variable | `ZOT_REGISTRY`                          | `image-build`                                          |
+| secret   | `ZOT_USER`, `ZOT_PASSWORD`              | `image-build`                                          |
+| secret   | `COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD` | `image-build`                                          |
+| secret   | `PLATFORM_TOKEN`                        | `deploy-bump`: write access to the platform repository |
 
 It is more convenient to set these values once at the organization level.
 
 ## Contract with the other repositories
 
 - The repository must be public, or Actions access from the organization must be allowed in its settings. Otherwise services cannot call the workflows.
-
 - `values.yaml` in `platform/apps/<app>/` must contain an `image:` block with a `tag:` line. Other `tag:` entries outside this block are left untouched.
 - For Python the default version 3.13 matches `golden/runtime:python`.
 - Images for service `Dockerfile`s come from `golden-images` (`golden/go-builder`, `golden/runtime:go`, etc.).
@@ -200,3 +193,13 @@ It is more convenient to set these values once at the organization level.
 - The runner has no gcc, so `go test -race` is off by default (the `race` parameter).
 - `golangci-lint` defaults to `latest`; pin `golangci-lint-version` for reproducibility.
 - Action versions are set by tags; Renovate will pin them by digest.
+
+## Related repositories
+
+- [`backstage-templates`](https://github.com/as-platform/backstage-templates) — the templates whose generated repositories call these workflows
+- [`golden-images`](https://github.com/as-platform/golden-images) — the base images and the first caller of the selective image build
+- [`k3s`](https://github.com/as-platform/k3s) — the GitOps repository that `deploy-bump` writes the image tags to
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
