@@ -41,7 +41,7 @@ jobs:
           find . -name 'Dockerfile*' -not -path '*/node_modules/*' -not -path './.git/*' -print0 \
             | xargs -0 -r -n1 hadolint --failure-threshold warning
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: inputs.sast
 
       - name: SAST (semgrep)
